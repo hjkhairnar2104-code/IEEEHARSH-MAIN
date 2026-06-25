@@ -4,6 +4,7 @@ import { eventService, EventItem } from '../services/eventService';
 import dayjs from 'dayjs';
 import { ArrowLeft, Calendar, MapPin, Award, PlayCircle, ExternalLink, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useAuth } from '../context/AuthContext';
 
 const reduced =
   typeof window !== 'undefined' &&
@@ -12,6 +13,7 @@ const reduced =
 export const PublicEventDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { isAuthenticated, admin } = useAuth();
   const [loading, setLoading] = useState(true);
   const [event, setEvent] = useState<EventItem | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -25,6 +27,17 @@ export const PublicEventDetail: React.FC = () => {
   });
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  // Autofill name and email when logged-in user changes
+  useEffect(() => {
+    if (isAuthenticated && admin) {
+      setRegFormValues({
+        name: admin.name || '',
+        email: admin.email || '',
+        contact: ''
+      });
+    }
+  }, [isAuthenticated, admin]);
 
   const handleRegisterFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -300,7 +313,14 @@ export const PublicEventDetail: React.FC = () => {
               {event.status === 'Upcoming' ? (
                 event.registrationLink ? (
                   <button
-                    onClick={() => window.open(event.registrationLink, '_blank')}
+                    onClick={() => {
+                      if (!isAuthenticated) {
+                        alert('Please sign in to register for events.');
+                        navigate('/login');
+                      } else {
+                        window.open(event.registrationLink, '_blank');
+                      }
+                    }}
                     className="w-full py-3 bg-gradient-to-r from-ieee-blue to-ieee-teal hover:from-ieee-dark hover:to-ieee-blue text-white font-bold rounded-xl shadow-md transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer text-sm"
                   >
                     <ExternalLink size={16} />
@@ -308,7 +328,14 @@ export const PublicEventDetail: React.FC = () => {
                   </button>
                 ) : (
                   <button
-                    onClick={() => setIsModalOpen(true)}
+                    onClick={() => {
+                      if (!isAuthenticated) {
+                        alert('Please sign in to register for events.');
+                        navigate('/login');
+                      } else {
+                        setIsModalOpen(true);
+                      }
+                    }}
                     className="w-full py-3 bg-gradient-to-r from-ieee-blue to-ieee-teal hover:from-ieee-dark hover:to-ieee-blue text-white font-bold rounded-xl shadow-md transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer text-sm"
                   >
                     Register For Event
