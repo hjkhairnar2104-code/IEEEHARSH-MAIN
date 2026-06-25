@@ -5,10 +5,10 @@ import { useAuth } from './context/AuthContext';
 import { AdminLayout } from './components/Layout/AdminLayout';
 import { Login } from './pages/Login';
 import { Signup } from './pages/Signup';
-import { PublicEvents } from './pages/PublicEvents';
 import { PublicEventDetail } from './pages/PublicEventDetail';
 import { PublicLayout } from './components/Layout/PublicLayout';
-import { PublicHome } from './pages/PublicHome';
+import HomePage from './pages/HomePage';
+import ActivitiesPage from './pages/ActivitiesPage';
 import { PublicAbout } from './pages/PublicAbout';
 import { PublicBlogs } from './pages/PublicBlogs';
 import { PublicBlogDetail } from './pages/PublicBlogDetail';
@@ -74,10 +74,12 @@ const App: React.FC = () => {
   return (
     <Routes>
       {/* Public Pages */}
-      <Route path="/" element={<PublicLayout><PublicHome /></PublicLayout>} />
+      <Route path="/" element={<HomePage />} />
+      <Route path="/activities" element={<ActivitiesPage />} />
+      <Route path="/public-events" element={<ActivitiesPage />} />
       <Route path="/about" element={<PublicLayout><PublicAbout /></PublicLayout>} />
-      <Route path="/public-events" element={<PublicLayout><PublicEvents /></PublicLayout>} />
       <Route path="/public-events/:id" element={<PublicLayout><PublicEventDetail /></PublicLayout>} />
+
       <Route path="/public-blogs" element={<PublicLayout><PublicBlogs /></PublicLayout>} />
       <Route path="/public-blogs/:id" element={<PublicLayout><PublicBlogDetail /></PublicLayout>} />
       <Route path="/public-gallery" element={<PublicLayout><PublicGallery /></PublicLayout>} />
