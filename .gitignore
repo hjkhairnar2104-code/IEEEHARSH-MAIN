@@ -18,3 +18,8 @@ Thumbs.db
 
 # VS Code
 .vscode/
+
+# Database
+*.db
+*.sqlite
+*.sqlite-journal
