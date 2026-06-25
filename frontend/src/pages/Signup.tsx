@@ -565,10 +565,11 @@ export const Signup: React.FC = () => {
           </motion.div>
 
           {/* Google Button Section */}
-          <motion.div variants={itemVariants} style={{ display: 'flex', justifyContent: 'center', marginBottom: 28 }}>
-            {clientId ? (
+          <motion.div variants={itemVariants} style={{ display: 'flex', flexDirection: 'column', gap: '12px', alignItems: 'center', marginBottom: 28, width: '100%' }}>
+            {clientId && (
               <div id="google-signup-button" style={{ width: '100%', display: 'flex', justifyContent: 'center' }}></div>
-            ) : (
+            )}
+            {(!clientId || import.meta.env.DEV) && (
               <Button
                 block
                 onClick={handleMockGoogleLogin}
@@ -585,6 +586,7 @@ export const Signup: React.FC = () => {
                   borderRadius: '10px',
                   fontSize: '14px',
                   boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
+                  width: '100%'
                 }}
               >
                 <svg viewBox="0 0 24 24" width="18" height="18" style={{ marginRight: '10px' }}>
