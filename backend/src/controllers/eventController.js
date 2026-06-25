@@ -400,6 +400,8 @@ const registerForEvent = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Name and email are required.' });
     }
 
+    const normalizedEmail = email.trim().toLowerCase();
+
     // Check if event exists and is not deleted
     const event = await prisma.event.findFirst({
       where: { id, isDeleted: false }
@@ -408,12 +410,24 @@ const registerForEvent = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Event not found.' });
     }
 
+    // Check if user is already registered for this event
+    const existingRegistration = await prisma.eventRegistration.findFirst({
+      where: {
+        eventId: id,
+        email: normalizedEmail
+      }
+    });
+
+    if (existingRegistration) {
+      return res.status(400).json({ success: false, message: 'You are already registered for this event.' });
+    }
+
     // Create registration
     const registration = await prisma.eventRegistration.create({
       data: {
         eventId: id,
         name,
-        email,
+        email: normalizedEmail,
         contact: contact || null,
         registrationDetails: registrationDetails ? JSON.stringify(registrationDetails) : null
       }
