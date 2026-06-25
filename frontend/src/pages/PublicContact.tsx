@@ -1,206 +1,248 @@
 import React, { useState } from 'react';
-import { Row, Col, Card, Typography, Input, Form, Button, message, Space } from 'antd';
-import { MailOutlined, EnvironmentOutlined, InfoCircleOutlined, SendOutlined } from '@ant-design/icons';
 import { contactService } from '../services/contactService';
 import { motion } from 'framer-motion';
-
-const { Title, Paragraph, Text } = Typography;
+import { Mail, MapPin, Clock, Send, MessageSquare } from 'lucide-react';
 
 export const PublicContact: React.FC = () => {
   const [loading, setLoading] = useState(false);
-  const [form] = Form.useForm();
+  const [formData, setFormData] = useState({
+    name: '',
+    email: '',
+    subject: '',
+    message: ''
+  });
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const onFinish = async (values: any) => {
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSuccessMsg(null);
+    setErrorMsg(null);
+
+    if (!formData.name || !formData.email || !formData.message) {
+      setErrorMsg('Please fill in all required fields.');
+      return;
+    }
+
     try {
       setLoading(true);
-      const res = await contactService.submitContact({
-        name: values.name,
-        email: values.email,
-        subject: values.subject,
-        message: values.message
-      });
+      const res = await contactService.submitContact(formData);
       if (res.success) {
-        message.success(res.message || 'Thank you! Your message was submitted successfully.');
-        form.resetFields();
+        setSuccessMsg(res.message || 'Thank you! Your message was submitted successfully.');
+        setFormData({ name: '', email: '', subject: '', message: '' });
       }
     } catch (err: any) {
       console.error(err);
       const msg = err.response?.data?.message || 'Failed to send message. Please try again.';
-      message.error(msg);
+      setErrorMsg(msg);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div style={{ position: 'relative', color: '#F8FAFC', paddingBottom: '80px', minHeight: '100vh' }}>
-      {/* Glow background bulbs */}
-      <div style={{ position: 'absolute', top: '15%', left: '10%', width: 280, height: 280, background: '#00629B', opacity: 0.12, borderRadius: '50%', filter: 'blur(100px)', pointerEvents: 'none' }} />
-      <div style={{ position: 'absolute', bottom: '15%', right: '10%', width: 300, height: 300, background: '#00B5E2', opacity: 0.08, borderRadius: '50%', filter: 'blur(110px)', pointerEvents: 'none' }} />
+    <div className="relative bg-gray-50 text-gray-800 pb-20 min-h-screen">
+      {/* ────────────────────────────────────────────────────────────
+          1. HERO HEADER
+          ──────────────────────────────────────────────────────────── */}
+      <section className="relative bg-white border-b border-gray-100 overflow-hidden">
+        {/* Dot pattern */}
+        <svg
+          className="absolute inset-0 w-full h-full pointer-events-none"
+          xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true"
+        >
+          <defs>
+            <pattern id="contact-dots" x="0" y="0" width="32" height="32" patternUnits="userSpaceOnUse">
+              <circle cx="2" cy="2" r="1" fill="#006699" fillOpacity="0.06" />
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#contact-dots)" />
+        </svg>
 
-      {/* HEADER HERO */}
-      <section style={{ padding: '60px 24px', textAlign: 'center' }}>
-        <div style={{ maxWidth: 800, margin: '0 auto' }}>
-          <div style={{ display: 'inline-flex', alignItems: 'center', padding: '6px 14px', background: 'rgba(0, 181, 226, 0.08)', border: '1px solid rgba(0, 181, 226, 0.2)', borderRadius: '30px', color: '#00B5E2', fontSize: '11px', fontWeight: 700, letterSpacing: '1.5px', textTransform: 'uppercase', marginBottom: '20px' }}>
-            <MailOutlined style={{ marginRight: '6px' }} /> Support & Inquiry
+        <div className="relative max-w-7xl mx-auto px-4 md:px-8 py-16 text-center">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-ieee-light text-ieee-blue text-xs font-bold uppercase tracking-wider mb-4">
+            <Mail size={12} />
+            Support &amp; Inquiry
           </div>
-          <Title level={1} style={{ color: '#F8FAFC', fontSize: '38px', fontWeight: 800, letterSpacing: '-1px', marginBottom: '16px', fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
+          <h1 className="text-4xl font-bold text-ieee-dark leading-tight tracking-tight">
             Get In{' '}
-            <span style={{ background: 'linear-gradient(90deg, #00B5E2 0%, #00629B 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+            <span className="bg-gradient-to-r from-ieee-blue to-ieee-teal bg-clip-text text-transparent">
               Touch With Us
             </span>
-          </Title>
-          <Paragraph style={{ color: '#94A3B8', fontSize: '15px', lineHeight: 1.6, maxWidth: 620, margin: '0 auto' }}>
+          </h1>
+          <p className="text-gray-500 text-[15px] mt-4 max-w-2xl mx-auto leading-relaxed">
             Have questions about upcoming events, blogs, memberships, or partnerships? Send us a message below.
-          </Paragraph>
+          </p>
         </div>
       </section>
 
-      {/* MAIN TWO COLUMN CONTENT */}
-      <main style={{ maxWidth: 1050, margin: '0 auto', padding: '0 24px' }}>
-        <Row gutter={[32, 32]}>
-          {/* Left Column: Details */}
-          <Col xs={24} md={10}>
+      {/* ────────────────────────────────────────────────────────────
+          2. TWO COLUMN LAYOUT
+          ──────────────────────────────────────────────────────────── */}
+      <main className="max-w-7xl mx-auto px-4 md:px-8 py-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
+          
+          {/* Left Column: Details (col-span-5) */}
+          <div className="lg:col-span-5 space-y-8">
             <motion.div
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.5 }}
             >
-              <Title level={3} style={{ color: '#F8FAFC', fontWeight: 700, marginBottom: '24px', fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
-                Contact Information
-              </Title>
-              <Paragraph style={{ color: '#94A3B8', fontSize: '14px', lineHeight: 1.6, marginBottom: '30px' }}>
+              <h2 className="text-2xl font-bold text-gray-900 mb-4">Contact Information</h2>
+              <p className="text-gray-500 text-[15px] leading-relaxed mb-8">
                 Fill out the form and our committee members will reach out to you within 2 business days.
-              </Paragraph>
+              </p>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-                <div style={{ display: 'flex', gap: '16px', alignItems: 'flex-start' }}>
-                  <div style={{ width: '40px', height: '40px', borderRadius: '8px', background: 'rgba(0,181,226,0.1)', display: 'flex', justifyContent: 'center', alignItems: 'center', color: '#00B5E2', fontSize: '18px' }}>
-                    <MailOutlined />
+              <div className="space-y-6">
+                <div className="flex gap-4 items-start">
+                  <div className="w-10 h-10 rounded-lg bg-ieee-light flex items-center justify-center text-ieee-blue shrink-0">
+                    <Mail size={18} />
                   </div>
                   <div>
-                    <Text style={{ display: 'block', color: '#64748B', fontSize: '11px', fontWeight: 700, textTransform: 'uppercase' }}>Email Inquiry</Text>
-                    <Text style={{ color: '#F8FAFC', fontSize: '14px', fontWeight: 600 }}>info@ieeepune.org</Text>
+                    <span className="block text-xs font-bold text-gray-400 uppercase tracking-wider">Email Inquiry</span>
+                    <span className="text-gray-800 font-semibold text-[15px] select-all">ieeepunesectionyp@gmail.com</span>
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', gap: '16px', alignItems: 'flex-start' }}>
-                  <div style={{ width: '40px', height: '40px', borderRadius: '8px', background: 'rgba(0,181,226,0.1)', display: 'flex', justifyContent: 'center', alignItems: 'center', color: '#00B5E2', fontSize: '18px' }}>
-                    <EnvironmentOutlined />
+                <div className="flex gap-4 items-start">
+                  <div className="w-10 h-10 rounded-lg bg-ieee-light flex items-center justify-center text-ieee-blue shrink-0">
+                    <MapPin size={18} />
                   </div>
                   <div>
-                    <Text style={{ display: 'block', color: '#64748B', fontSize: '11px', fontWeight: 700, textTransform: 'uppercase' }}>Affiliation Hub</Text>
-                    <Text style={{ color: '#F8FAFC', fontSize: '14px', fontWeight: 600 }}>IEEE Pune Section, Pune, MH, India</Text>
+                    <span className="block text-xs font-bold text-gray-400 uppercase tracking-wider">Affiliation Hub</span>
+                    <span className="text-gray-800 font-semibold text-[15px]">IEEE Pune Section, Pune, MH, India</span>
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', gap: '16px', alignItems: 'flex-start' }}>
-                  <div style={{ width: '40px', height: '40px', borderRadius: '8px', background: 'rgba(0,181,226,0.1)', display: 'flex', justifyContent: 'center', alignItems: 'center', color: '#00B5E2', fontSize: '18px' }}>
-                    <InfoCircleOutlined />
+                <div className="flex gap-4 items-start">
+                  <div className="w-10 h-10 rounded-lg bg-ieee-light flex items-center justify-center text-ieee-blue shrink-0">
+                    <Clock size={18} />
                   </div>
                   <div>
-                    <Text style={{ display: 'block', color: '#64748B', fontSize: '11px', fontWeight: 700, textTransform: 'uppercase' }}>Office Hours</Text>
-                    <Text style={{ color: '#F8FAFC', fontSize: '14px', fontWeight: 600 }}>Monday - Friday, 10:00 AM - 6:00 PM IST</Text>
+                    <span className="block text-xs font-bold text-gray-400 uppercase tracking-wider">Office Hours</span>
+                    <span className="text-gray-800 font-semibold text-[15px]">Monday - Friday, 10:00 AM - 6:00 PM IST</span>
                   </div>
                 </div>
               </div>
             </motion.div>
-          </Col>
+          </div>
 
-          {/* Right Column: Form */}
-          <Col xs={24} md={14}>
+          {/* Right Column: Contact Form (col-span-7) */}
+          <div className="lg:col-span-7">
             <motion.div
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.5 }}
             >
-              <Card
-                style={{
-                  background: 'rgba(23, 34, 55, 0.4)',
-                  backdropFilter: 'blur(12px)',
-                  border: '1px solid rgba(255, 255, 255, 0.05)',
-                  borderRadius: '16px',
-                  boxShadow: '0 15px 35px rgba(0,0,0,0.2)'
-                }}
-                styles={{ body: { padding: '32px' } }}
+              <form
+                onSubmit={handleSubmit}
+                className="bg-white border border-gray-100 rounded-2xl p-6 md:p-8 shadow-sm space-y-5"
               >
-                <Form
-                  form={form}
-                  layout="vertical"
-                  onFinish={onFinish}
-                  size="large"
-                >
-                  <Form.Item
+                {/* Alert Messages */}
+                {successMsg && (
+                  <div className="p-4 rounded-lg bg-green-50 border border-green-200 text-green-700 text-sm font-semibold">
+                    {successMsg}
+                  </div>
+                )}
+                {errorMsg && (
+                  <div className="p-4 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm font-semibold">
+                    {errorMsg}
+                  </div>
+                )}
+
+                {/* Name */}
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="name" className="text-sm font-semibold text-gray-700">
+                    Your Name <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    id="name"
                     name="name"
-                    label={<span style={{ color: '#E2E8F0', fontWeight: 600 }}>Your Name</span>}
-                    rules={[{ required: true, message: 'Please enter your name!' }]}
-                  >
-                    <Input 
-                      placeholder="E.g. Dr. Ramesh Kumar" 
-                      style={{ background: 'rgba(15, 23, 42, 0.6)', border: '1px solid rgba(255,255,255,0.08)', color: '#F8FAFC' }} 
-                    />
-                  </Form.Item>
+                    value={formData.name}
+                    onChange={handleInputChange}
+                    placeholder="E.g. Dr. Ramesh Kumar"
+                    required
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-ieee-blue bg-white"
+                  />
+                </div>
 
-                  <Form.Item
+                {/* Email */}
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="email" className="text-sm font-semibold text-gray-700">
+                    Email Address <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="email"
+                    id="email"
                     name="email"
-                    label={<span style={{ color: '#E2E8F0', fontWeight: 600 }}>Email Address</span>}
-                    rules={[
-                      { required: true, message: 'Please enter your email!' },
-                      { type: 'email', message: 'Please enter a valid email address!' }
-                    ]}
-                  >
-                    <Input 
-                      placeholder="E.g. ramesh@example.com" 
-                      style={{ background: 'rgba(15, 23, 42, 0.6)', border: '1px solid rgba(255,255,255,0.08)', color: '#F8FAFC' }} 
-                    />
-                  </Form.Item>
+                    value={formData.email}
+                    onChange={handleInputChange}
+                    placeholder="E.g. ramesh@example.com"
+                    required
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-ieee-blue bg-white"
+                  />
+                </div>
 
-                  <Form.Item
+                {/* Subject */}
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="subject" className="text-sm font-semibold text-gray-700">
+                    Subject (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    id="subject"
                     name="subject"
-                    label={<span style={{ color: '#E2E8F0', fontWeight: 600 }}>Subject (Optional)</span>}
-                  >
-                    <Input 
-                      placeholder="E.g. Inquiring about membership benefits" 
-                      style={{ background: 'rgba(15, 23, 42, 0.6)', border: '1px solid rgba(255,255,255,0.08)', color: '#F8FAFC' }} 
-                    />
-                  </Form.Item>
+                    value={formData.subject}
+                    onChange={handleInputChange}
+                    placeholder="E.g. Inquiring about partnership opportunities"
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-ieee-blue bg-white"
+                  />
+                </div>
 
-                  <Form.Item
+                {/* Message */}
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="message" className="text-sm font-semibold text-gray-700">
+                    Your Message <span className="text-red-500">*</span>
+                  </label>
+                  <textarea
+                    id="message"
                     name="message"
-                    label={<span style={{ color: '#E2E8F0', fontWeight: 600 }}>Your Message</span>}
-                    rules={[{ required: true, message: 'Please write your message!' }]}
-                  >
-                    <Input.TextArea 
-                      placeholder="Write details of your inquiry..." 
-                      rows={5} 
-                      style={{ background: 'rgba(15, 23, 42, 0.6)', border: '1px solid rgba(255,255,255,0.08)', color: '#F8FAFC' }} 
-                    />
-                  </Form.Item>
+                    rows={5}
+                    value={formData.message}
+                    onChange={handleInputChange}
+                    placeholder="Write details of your inquiry here..."
+                    required
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-ieee-blue bg-white resize-none"
+                  />
+                </div>
 
-                  <Button
-                    type="primary"
-                    htmlType="submit"
-                    loading={loading}
-                    icon={<SendOutlined />}
-                    block
-                    style={{
-                      height: '46px',
-                      background: 'linear-gradient(90deg, #00629B 0%, #00B5E2 100%)',
-                      border: 'none',
-                      fontWeight: 700,
-                      fontSize: '15px',
-                      borderRadius: '8px',
-                      marginTop: '8px',
-                      boxShadow: '0 4px 15px rgba(0, 181, 226, 0.2)'
-                    }}
-                  >
-                    Send Message
-                  </Button>
-                </Form>
-              </Card>
+                {/* Send Button */}
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full flex items-center justify-center gap-2 bg-ieee-blue hover:bg-ieee-dark text-white font-bold py-3 rounded-lg text-sm transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer uppercase tracking-wider"
+                >
+                  {loading ? (
+                    <div className="spinner spinner-white"></div>
+                  ) : (
+                    <>
+                      <Send size={14} />
+                      Send Message
+                    </>
+                  )}
+                </button>
+              </form>
             </motion.div>
-          </Col>
-        </Row>
+          </div>
+        </div>
       </main>
     </div>
   );

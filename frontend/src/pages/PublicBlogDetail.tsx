@@ -1,11 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Typography, Spin, Button, Card, Tag, message } from 'antd';
-import { ArrowLeftOutlined, CalendarOutlined, UserOutlined, BookOutlined } from '@ant-design/icons';
 import { useNavigate, useParams } from 'react-router-dom';
 import { blogService, BlogItem } from '../services/blogService';
-import dayjs from 'dayjs';
-
-const { Title, Text, Paragraph } = Typography;
+import { ArrowLeft, Calendar, User, Mail, BookOpen } from 'lucide-react';
 
 export const PublicBlogDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -22,12 +18,10 @@ export const PublicBlogDetail: React.FC = () => {
           if (res.success && res.blog) {
             setBlog(res.blog);
           } else {
-            message.error('Blog post not found.');
             navigate('/public-blogs');
           }
         } catch (err) {
-          console.error(err);
-          message.error('Failed to load blog post details.');
+          console.error('Error fetching blog post details:', err);
           navigate('/public-blogs');
         } finally {
           setLoading(false);
@@ -37,38 +31,50 @@ export const PublicBlogDetail: React.FC = () => {
     }
   }, [id, navigate]);
 
+  const formatDate = (dateString: string) => {
+    try {
+      return new Date(dateString).toLocaleDateString('en-US', {
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric'
+      });
+    } catch (e) {
+      return dateString;
+    }
+  };
+
   // Safe markdown to HTML parsing helper
   const parseMarkdown = (markdown: string) => {
     if (!markdown) return '';
     let html = markdown;
     
-    // Escape standard tags
+    // Escape standard HTML tags for safety
     html = html
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;');
 
     // Headings
-    html = html.replace(/^### (.*$)/gim, '<h3>$1</h3>');
-    html = html.replace(/^## (.*$)/gim, '<h2>$1</h2>');
-    html = html.replace(/^# (.*$)/gim, '<h1>$1</h1>');
+    html = html.replace(/^### (.*$)/gim, '<h4 class="text-base font-bold text-gray-900 mt-6 mb-3">$1</h4>');
+    html = html.replace(/^## (.*$)/gim, '<h3 class="text-lg font-bold text-gray-900 mt-8 mb-4">$1</h3>');
+    html = html.replace(/^# (.*$)/gim, '<h2 class="text-xl font-bold text-ieee-dark mt-10 mb-4">$1</h2>');
     
     // Bold & Italic
     html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
     html = html.replace(/\*(.*?)\*/g, '<em>$1</em>');
     
     // Images
-    html = html.replace(/\!\[(.*?)\]\((.*?)\)/gim, "<img src='$2' alt='$1' style='max-width:100%; border-radius:10px; margin: 20px 0; display:block;' />");
+    html = html.replace(/\!\[(.*?)\]\((.*?)\)/gim, "<img src='$2' alt='$1' class='w-full max-w-2xl rounded-xl border border-gray-250 my-6 mx-auto block' />");
     
     // Links
-    html = html.replace(/\[(.*?)\]\((.*?)\)/gim, "<a href='$2' target='_blank' style='color:#00B5E2; text-decoration:underline;'>$1</a>");
+    html = html.replace(/\[(.*?)\]\((.*?)\)/gim, "<a href='$2' target='_blank' class='text-ieee-blue hover:text-ieee-dark underline decoration-2'>$1</a>");
     
     // Preformatted Code
-    html = html.replace(/```([\s\S]*?)```/g, '<pre style="background:#0F172A; padding:16px; border-radius:8px; font-family: monospace; overflow-x:auto; border:1px solid rgba(255,255,255,0.05);">$1</pre>');
+    html = html.replace(/```([\s\S]*?)```/g, '<pre class="bg-gray-900 text-gray-100 p-5 rounded-xl font-mono text-sm overflow-x-auto border border-gray-800 my-5">$1</pre>');
     
     // Lists
-    html = html.replace(/^\s*-\s+(.*$)/gim, '<li style="margin-left: 20px; color:#E2E8F0; list-style-type: disc;">$1</li>');
-    html = html.replace(/^\s*\d+\.\s+(.*$)/gim, '<li style="margin-left: 20px; color:#E2E8F0; list-style-type: decimal;">$1</li>');
+    html = html.replace(/^\s*-\s+(.*$)/gim, '<li class="ml-5 text-gray-600 list-disc my-1.5">$1</li>');
+    html = html.replace(/^\s*\d+\.\s+(.*$)/gim, '<li class="ml-5 text-gray-600 list-decimal my-1.5">$1</li>');
 
     // Line breaks
     html = html.replace(/\n/g, '<br />');
@@ -78,9 +84,9 @@ export const PublicBlogDetail: React.FC = () => {
 
   if (loading) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', minHeight: '80vh', background: '#0B1120', gap: '16px' }}>
-        <Spin size="large" />
-        <div style={{ color: '#64748B' }}>Loading article details...</div>
+      <div className="flex flex-col justify-center items-center min-h-[70vh] bg-gray-50 gap-4">
+        <div className="spinner spinner-lg"></div>
+        <div className="text-gray-400 text-sm font-semibold uppercase tracking-wider">Loading article details...</div>
       </div>
     );
   }
@@ -88,111 +94,79 @@ export const PublicBlogDetail: React.FC = () => {
   if (!blog) return null;
 
   return (
-    <div style={{ position: 'relative', color: '#F8FAFC', paddingBottom: '80px', minHeight: '100vh' }}>
-      {/* Glow Nodes */}
-      <div style={{ position: 'absolute', top: '15%', left: '5%', width: 280, height: 280, background: '#00629B', opacity: 0.1, borderRadius: '50%', filter: 'blur(100px)', pointerEvents: 'none' }} />
-      <div style={{ position: 'absolute', bottom: '15%', right: '5%', width: 300, height: 300, background: '#00B5E2', opacity: 0.08, borderRadius: '50%', filter: 'blur(120px)', pointerEvents: 'none' }} />
-
-      {/* Navigation Toolbar */}
-      <div style={{ maxWidth: 850, margin: '30px auto 0 auto', padding: '0 20px' }}>
-        <Button
-          type="text"
-          icon={<ArrowLeftOutlined style={{ color: '#00B5E2' }} />}
+    <div className="bg-gray-50 text-gray-800 pb-20 min-h-screen">
+      {/* ────────────────────────────────────────────────────────────
+          1. NAVIGATION BACK LINK
+          ──────────────────────────────────────────────────────────── */}
+      <div className="max-w-4xl mx-auto px-4 pt-8">
+        <button
           onClick={() => navigate('/public-blogs')}
-          style={{
-            color: '#F8FAFC',
-            fontWeight: 600,
-            display: 'inline-flex',
-            alignItems: 'center',
-            background: 'rgba(255, 255, 255, 0.03)',
-            border: '1px solid rgba(255, 255, 255, 0.08)',
-            borderRadius: '8px',
-            padding: '6px 14px'
-          }}
+          className="flex items-center gap-1.5 px-4 py-2 border border-gray-200 text-xs font-bold rounded-lg text-gray-700 bg-white hover:bg-gray-50 transition-colors shadow-sm cursor-pointer uppercase tracking-wider"
         >
+          <ArrowLeft size={14} className="text-ieee-blue" />
           Back to Blogs
-        </Button>
+        </button>
       </div>
 
-      {/* ARTICLE COVER */}
-      <div style={{ maxWidth: 850, margin: '24px auto 0 auto', padding: '0 20px' }}>
-        <div
-          style={{
-            height: '320px',
-            position: 'relative',
-            borderRadius: '20px',
-            overflow: 'hidden',
-            boxShadow: '0 20px 45px rgba(0,0,0,0.4)',
-            border: '1px solid rgba(255, 255, 255, 0.08)'
-          }}
-        >
+      {/* ────────────────────────────────────────────────────────────
+          2. COVER BANNER HERO
+          ──────────────────────────────────────────────────────────── */}
+      <div className="max-w-4xl mx-auto px-4 mt-6">
+        <div className="relative h-80 md:h-[400px] rounded-2xl overflow-hidden border border-gray-200 shadow-md">
           <img
             src={blog.thumbnailUrl || 'https://via.placeholder.com/1200x600?text=IEEE+Blog+Banner'}
             alt={blog.title}
-            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+            className="w-full h-full object-cover"
           />
-          <div
-            style={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              width: '100%',
-              height: '100%',
-              background: 'linear-gradient(to top, rgba(11, 17, 32, 0.95) 0%, rgba(11, 17, 32, 0.4) 60%, rgba(0,0,0,0) 100%)'
-            }}
-          />
+          {/* Gradient Overlay */}
+          <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-gray-900/40 to-transparent" />
           
-          <div style={{ position: 'absolute', bottom: '24px', left: '24px', right: '24px' }}>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '10px' }}>
+          {/* Content overlay */}
+          <div className="absolute bottom-6 left-6 right-6">
+            <div className="flex flex-wrap gap-1.5 mb-3">
               {blog.tags && blog.tags.map((t, i) => (
-                <Tag key={i} color="blue" style={{ border: 'none', borderRadius: '4px', fontWeight: 700, padding: '2px 8px' }}>
+                <span key={i} className="text-[10px] font-bold uppercase tracking-wider bg-ieee-blue text-white px-2.5 py-1 rounded">
                   {t}
-                </Tag>
+                </span>
               ))}
             </div>
             
-            <Title level={1} style={{ color: '#F8FAFC', fontSize: '28px', fontWeight: 800, margin: 0, letterSpacing: '-0.5px', textShadow: '0 2px 10px rgba(0,0,0,0.4)', fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
+            <h1 className="text-white text-2xl md:text-3xl font-bold leading-tight tracking-tight text-shadow">
               {blog.title}
-            </Title>
+            </h1>
           </div>
         </div>
       </div>
 
-      {/* BLOG CONTENT */}
-      <main style={{ maxWidth: 850, margin: '32px auto 0 auto', padding: '0 20px' }}>
-        <Card
-          bordered={false}
-          style={{
-            background: 'rgba(23, 34, 55, 0.35)',
-            backdropFilter: 'blur(12px)',
-            border: '1px solid rgba(255, 255, 255, 0.04)',
-            borderRadius: '16px',
-            boxShadow: '0 10px 30px rgba(0,0,0,0.1)'
-          }}
-          styles={{ body: { padding: '32px' } }}
-        >
-          {/* Meta header */}
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '20px', alignItems: 'center', borderBottom: '1px solid rgba(255, 255, 255, 0.05)', paddingBottom: '20px', marginBottom: '24px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#94A3B8', fontSize: '13px' }}>
-              <UserOutlined style={{ color: '#00B5E2' }} />
-              <span>Written by <strong>{blog.author_name || 'IEEE Pune Section'}</strong> ({blog.author_email || 'info@ieeepune.org'})</span>
+      {/* ────────────────────────────────────────────────────────────
+          3. MAIN ARTICLE LAYOUT
+          ──────────────────────────────────────────────────────────── */}
+      <main className="max-w-4xl mx-auto px-4 mt-8">
+        <article className="bg-white border border-gray-100 rounded-2xl p-6 md:p-10 shadow-sm">
+          {/* Meta header information */}
+          <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 border-b border-gray-100 pb-5 mb-8 text-xs text-gray-500 font-medium">
+            <div className="flex items-center gap-1.5">
+              <User size={14} className="text-ieee-blue shrink-0" />
+              <span>Written by <strong>{blog.author_name || 'IEEE Author'}</strong></span>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#94A3B8', fontSize: '13px' }}>
-              <CalendarOutlined style={{ color: '#00B5E2' }} />
-              <span>Published on {dayjs(blog.createdAt).format('MMMM DD, YYYY')}</span>
+            {blog.author_email && (
+              <div className="flex items-center gap-1.5 -mt-2 sm:mt-0">
+                <Mail size={14} className="text-ieee-blue shrink-0" />
+                <span className="select-all">{blog.author_email}</span>
+              </div>
+            )}
+            <div className="flex items-center gap-1.5">
+              <Calendar size={14} className="text-ieee-blue shrink-0" />
+              <span>{formatDate(blog.createdAt)}</span>
             </div>
           </div>
 
-          {/* Article HTML body */}
+          {/* HTML parsed body content */}
           <div
-            style={{
-              fontSize: '15px',
-              lineHeight: '1.75',
-              color: '#CBD5E1'
-            }}
+            className="text-[15px] leading-relaxed text-gray-700 space-y-4"
             dangerouslySetInnerHTML={{ __html: parseMarkdown(blog.content) }}
           />
-        </Card>
+        </article>
       </main>
     </div>
   );

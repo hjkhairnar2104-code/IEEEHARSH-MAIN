@@ -1,16 +1,18 @@
 import React, { useState, useEffect } from 'react';
-import { Row, Col, Typography, Card, Spin, Image, Select, Button, Empty, Input } from 'antd';
-import { PictureOutlined, PlayCircleOutlined, SearchOutlined } from '@ant-design/icons';
 import { mediaService, MediaItem } from '../services/mediaService';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Image, PlayCircle, Search, FileText, X, ExternalLink } from 'lucide-react';
 
-const { Title, Paragraph, Text } = Typography;
+const reduced =
+  typeof window !== 'undefined' &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export const PublicGallery: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [mediaItems, setMediaItems] = useState<MediaItem[]>([]);
-  const [fileType, setFileType] = useState<string | undefined>(undefined);
+  const [fileType, setFileType] = useState<string>('');
   const [search, setSearch] = useState('');
+  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
 
   const fetchGallery = async (type = fileType, query = search) => {
     try {
@@ -34,155 +36,195 @@ export const PublicGallery: React.FC = () => {
     fetchGallery();
   }, [fileType]);
 
-  const handleSearchSubmit = () => {
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
     fetchGallery(fileType, search);
   };
 
   return (
-    <div style={{ position: 'relative', color: '#F8FAFC', paddingBottom: '80px', minHeight: '100vh' }}>
-      {/* Background glowing bulbs */}
-      <div style={{ position: 'absolute', top: '12%', left: '10%', width: 280, height: 280, background: '#00629B', opacity: 0.1, borderRadius: '50%', filter: 'blur(100px)', pointerEvents: 'none' }} />
-      <div style={{ position: 'absolute', bottom: '15%', right: '10%', width: 300, height: 300, background: '#00B5E2', opacity: 0.08, borderRadius: '50%', filter: 'blur(110px)', pointerEvents: 'none' }} />
+    <div className="relative bg-gray-50 text-gray-800 pb-20 min-h-screen">
+      {/* ────────────────────────────────────────────────────────────
+          1. HERO HEADER
+          ──────────────────────────────────────────────────────────── */}
+      <section className="relative bg-white border-b border-gray-100 overflow-hidden">
+        {/* Dot pattern */}
+        <svg
+          className="absolute inset-0 w-full h-full pointer-events-none"
+          xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true"
+        >
+          <defs>
+            <pattern id="gallery-dots" x="0" y="0" width="32" height="32" patternUnits="userSpaceOnUse">
+              <circle cx="2" cy="2" r="1" fill="#006699" fillOpacity="0.06" />
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#gallery-dots)" />
+        </svg>
 
-      {/* HEADER HERO */}
-      <section style={{ padding: '60px 24px', textAlign: 'center' }}>
-        <div style={{ maxWidth: 800, margin: '0 auto' }}>
-          <div style={{ display: 'inline-flex', alignItems: 'center', padding: '6px 14px', background: 'rgba(0, 181, 226, 0.08)', border: '1px solid rgba(0, 181, 226, 0.2)', borderRadius: '30px', color: '#00B5E2', fontSize: '11px', fontWeight: 700, letterSpacing: '1.5px', textTransform: 'uppercase', marginBottom: '20px' }}>
-            <PictureOutlined style={{ marginRight: '6px' }} /> Multimedia Library
+        <div className="relative max-w-7xl mx-auto px-4 md:px-8 py-16 text-center">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-ieee-light text-ieee-blue text-xs font-bold uppercase tracking-wider mb-4">
+            <Image size={12} />
+            Multimedia Library
           </div>
-          <Title level={1} style={{ color: '#F8FAFC', fontSize: '38px', fontWeight: 800, letterSpacing: '-1px', marginBottom: '16px', fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
+          <h1 className="text-4xl font-bold text-ieee-dark leading-tight tracking-tight">
             The IEEE YP{' '}
-            <span style={{ background: 'linear-gradient(90deg, #00B5E2 0%, #00629B 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+            <span className="bg-gradient-to-r from-ieee-blue to-ieee-teal bg-clip-text text-transparent">
               Media Gallery
             </span>
-          </Title>
-          <Paragraph style={{ color: '#94A3B8', fontSize: '15px', lineHeight: 1.6, maxWidth: 620, margin: '0 auto' }}>
+          </h1>
+          <p className="text-gray-500 text-[15px] mt-4 max-w-2xl mx-auto leading-relaxed">
             View snapshots, slides, and highlight reels from our workshops, technical symposiums, and committee meetings.
-          </Paragraph>
+          </p>
         </div>
       </section>
 
-      {/* FILTERS TOOLBAR */}
-      <section style={{ maxWidth: 1200, margin: '0 auto 40px auto', padding: '0 24px' }}>
-        <div style={{ background: 'rgba(23, 34, 55, 0.4)', backdropFilter: 'blur(12px)', border: '1px solid rgba(255, 255, 255, 0.05)', borderRadius: '16px', padding: '16px 20px', display: 'flex', flexWrap: 'wrap', gap: '16px', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-            <Text style={{ color: '#64748B', fontWeight: 600 }}>Filter By Type:</Text>
-            <Select
-              placeholder="All Formats"
+      {/* ────────────────────────────────────────────────────────────
+          2. FILTERS TOOLBAR
+          ──────────────────────────────────────────────────────────── */}
+      <section className="max-w-7xl mx-auto px-4 md:px-8 py-6">
+        <div className="bg-white border border-gray-100 rounded-xl p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6">
+          {/* File Type Selector */}
+          <div className="flex items-center gap-3 w-full md:w-auto">
+            <span className="text-xs font-bold text-gray-400 uppercase tracking-wider whitespace-nowrap">Filter By Type:</span>
+            <select
               value={fileType}
-              onChange={setFileType}
-              allowClear
-              style={{ width: 140 }}
+              onChange={(e) => setFileType(e.target.value)}
+              className="text-sm border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:border-ieee-blue bg-white"
             >
-              <Select.Option value="image">Photos Only</Select.Option>
-              <Select.Option value="video">Videos Only</Select.Option>
-            </Select>
+              <option value="">All Formats</option>
+              <option value="image">Photos Only</option>
+              <option value="video">Videos Only</option>
+            </select>
           </div>
 
-          <Input
-            placeholder="Search filenames..."
-            prefix={<SearchOutlined style={{ color: '#64748B' }} />}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            onPressEnter={handleSearchSubmit}
-            style={{
-              maxWidth: 260,
-              height: '38px',
-              background: 'rgba(15, 23, 42, 0.6)',
-              border: '1px solid rgba(255, 255, 255, 0.08)',
-              borderRadius: '8px',
-              color: '#F8FAFC'
-            }}
-          />
+          {/* Search bar */}
+          <form onSubmit={handleSearchSubmit} className="relative w-full md:max-w-xs shrink-0">
+            <input
+              type="text"
+              placeholder="Search filenames..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full pl-9 pr-4 py-2 text-sm text-gray-700 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:border-ieee-blue focus:bg-white transition-all duration-150"
+            />
+            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+          </form>
         </div>
       </section>
 
-      {/* GALLERY GRID */}
-      <main style={{ maxWidth: 1200, margin: '0 auto', padding: '0 24px' }}>
+      {/* ────────────────────────────────────────────────────────────
+          3. GALLERY GRID
+          ──────────────────────────────────────────────────────────── */}
+      <main className="max-w-7xl mx-auto px-4 md:px-8">
         {loading ? (
-          <div style={{ textAlign: 'center', padding: '80px 0' }}>
-            <Spin size="large" />
-            <div style={{ color: '#64748B', marginTop: '16px' }}>Loading media items...</div>
+          <div className="flex justify-center items-center py-20">
+            <div className="spinner spinner-lg"></div>
           </div>
         ) : mediaItems.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '80px 0', border: '1px dashed rgba(255,255,255,0.08)', borderRadius: '16px' }}>
-            <Empty description={<span style={{ color: '#64748B' }}>No photos or videos added to the gallery.</span>} />
+          <div className="text-center py-16 bg-white rounded-xl border border-gray-100 shadow-sm text-gray-500">
+            <Image size={40} className="mx-auto mb-3 text-gray-300" />
+            <p className="text-sm">No photos or videos added to the gallery.</p>
           </div>
         ) : (
-          <Image.PreviewGroup>
-            <Row gutter={[20, 20]}>
-              {mediaItems.map((item, idx) => (
-                <Col xs={24} sm={12} md={8} lg={6} key={item.id}>
-                  <motion.div
-                    initial={{ opacity: 0, scale: 0.95 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ duration: 0.3, delay: idx * 0.03 }}
-                  >
-                    <Card
-                      style={{
-                        background: 'rgba(23, 34, 55, 0.4)',
-                        border: '1px solid rgba(255, 255, 255, 0.05)',
-                        borderRadius: '12px',
-                        overflow: 'hidden',
-                        boxShadow: '0 6px 15px rgba(0,0,0,0.15)'
-                      }}
-                      styles={{ body: { padding: '12px' } }}
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            {mediaItems.map((item, idx) => (
+              <motion.div
+                key={item.id}
+                className="bg-white rounded-xl border border-gray-100 overflow-hidden shadow-sm p-3 flex flex-col h-full hover:shadow-md transition-shadow duration-200"
+                initial={reduced ? {} : { opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.3, delay: idx * 0.03 }}
+              >
+                {/* Media Container */}
+                <div className="relative h-44 rounded-lg overflow-hidden shrink-0 bg-gray-100">
+                  {item.fileType === 'image' ? (
+                    <div
+                      onClick={() => setLightboxUrl(item.fileUrl)}
+                      className="w-full h-full cursor-zoom-in group"
                     >
-                      {item.fileType === 'image' ? (
-                        <div style={{ height: '180px', borderRadius: '8px', overflow: 'hidden', cursor: 'zoom-in', position: 'relative' }}>
-                          <Image
-                            src={item.fileUrl}
-                            alt={item.fileName}
-                            style={{ width: '100%', height: '180px', objectFit: 'cover' }}
-                            wrapperStyle={{ width: '100%', height: '100%' }}
-                          />
-                        </div>
-                      ) : item.fileType === 'video' ? (
-                        <div style={{ height: '180px', borderRadius: '8px', overflow: 'hidden', background: '#000000', position: 'relative' }}>
-                          <video
-                            src={item.fileUrl}
-                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                            controls
-                          />
-                          <div style={{ position: 'absolute', top: 10, left: 10, pointerEvents: 'none' }}>
-                            <Tag color="red" icon={<PlayCircleOutlined />}>VIDEO</Tag>
-                          </div>
-                        </div>
-                      ) : (
-                        <div style={{ height: '180px', borderRadius: '8px', background: 'rgba(15,23,42,0.6)', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', padding: '12px', textAlign: 'center' }}>
-                          <div style={{ fontSize: '28px', color: '#00B5E2', marginBottom: '8px' }}>📄</div>
-                          <Text style={{ color: '#F8FAFC', fontSize: '13px', fontWeight: 600, display: 'block' }} className="truncate w-full">
-                            {item.fileName}
-                          </Text>
-                          <Button 
-                            type="link" 
-                            onClick={() => window.open(item.fileUrl, '_blank')} 
-                            style={{ color: '#00B5E2', fontSize: '12px', padding: 0 }}
-                          >
-                            Open Document &rarr;
-                          </Button>
-                        </div>
-                      )}
+                      <img
+                        src={item.fileUrl}
+                        alt={item.fileName}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        loading="lazy"
+                      />
+                    </div>
+                  ) : item.fileType === 'video' ? (
+                    <div className="w-full h-full relative bg-black">
+                      <video
+                        src={item.fileUrl}
+                        className="w-full h-full object-cover"
+                        controls
+                      />
+                      <span className="absolute top-2 left-2 px-2 py-0.5 rounded text-[10px] font-bold tracking-wider bg-red-600 text-white flex items-center gap-1 select-none">
+                        <PlayCircle size={10} />
+                        VIDEO
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="w-full h-full flex flex-col justify-center items-center p-4 text-center">
+                      <FileText size={32} className="text-ieee-blue mb-2" />
+                      <span className="text-xs font-semibold text-gray-700 block truncate w-full">
+                        {item.fileName}
+                      </span>
+                      <a
+                        href={item.fileUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-3 inline-flex items-center gap-1 text-[11px] font-bold text-ieee-blue hover:underline"
+                      >
+                        Open Document
+                        <ExternalLink size={10} />
+                      </a>
+                    </div>
+                  )}
+                </div>
 
-                      {/* Info footer */}
-                      <div style={{ marginTop: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <span style={{ color: '#64748B', fontSize: '11px', maxWidth: '140px' }} className="truncate" title={item.fileName}>
-                          {item.fileName}
-                        </span>
-                        {item.event_title && (
-                          <Tag color="blue" style={{ fontSize: '9px', margin: 0, maxWidth: '100px' }} className="truncate" title={item.event_title}>
-                            {item.event_title}
-                          </Tag>
-                        )}
-                      </div>
-                    </Card>
-                  </motion.div>
-                </Col>
-              ))}
-            </Row>
-          </Image.PreviewGroup>
+                {/* Footer Info */}
+                <div className="mt-3 flex items-center justify-between text-xs text-gray-400 gap-2 shrink-0">
+                  <span className="truncate max-w-[130px] font-medium" title={item.fileName}>
+                    {item.fileName}
+                  </span>
+                  {item.event_title && (
+                    <span className="px-2 py-0.5 rounded bg-ieee-light text-ieee-blue text-[10px] font-bold truncate max-w-[110px]" title={item.event_title}>
+                      {item.event_title}
+                    </span>
+                  )}
+                </div>
+              </motion.div>
+            ))}
+          </div>
         )}
       </main>
+
+      {/* ────────────────────────────────────────────────────────────
+          4. LIGHTBOX MODAL OVERLAY
+          ──────────────────────────────────────────────────────────── */}
+      <AnimatePresence>
+        {lightboxUrl && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setLightboxUrl(null)}
+            className="fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-4 cursor-zoom-out"
+          >
+            <button
+              onClick={() => setLightboxUrl(null)}
+              className="absolute top-4 right-4 text-white hover:text-gray-300 p-2 bg-white/10 rounded-full transition-colors"
+            >
+              <X size={24} />
+            </button>
+            <motion.img
+              initial={{ scale: 0.9 }}
+              animate={{ scale: 1 }}
+              exit={{ scale: 0.9 }}
+              src={lightboxUrl}
+              alt="Enlarged gallery view"
+              className="max-w-full max-h-[90vh] rounded-lg shadow-2xl object-contain pointer-events-auto"
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Row, Col, Card, Typography, Input, Spin, Pagination, Tag, Empty, Button } from 'antd';
-import { SearchOutlined, BookOutlined, CalendarOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import { blogService, BlogItem } from '../services/blogService';
 import { motion } from 'framer-motion';
-import dayjs from 'dayjs';
+import { Search, Calendar, User, BookOpen } from 'lucide-react';
 
-const { Title, Paragraph, Text } = Typography;
+const reduced =
+  typeof window !== 'undefined' &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export const PublicBlogs: React.FC = () => {
   const navigate = useNavigate();
@@ -14,11 +14,12 @@ export const PublicBlogs: React.FC = () => {
   const [blogs, setBlogs] = useState<BlogItem[]>([]);
   const [search, setSearch] = useState('');
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
-  
+
   const [pagination, setPagination] = useState({
     current: 1,
     pageSize: 6,
-    total: 0
+    total: 0,
+    totalPages: 1
   });
 
   const fetchBlogs = async (page = 1, searchQuery = search, tagFilter = selectedTag) => {
@@ -33,11 +34,12 @@ export const PublicBlogs: React.FC = () => {
       });
       if (res.success && res.blogs) {
         setBlogs(res.blogs);
-        setPagination(prev => ({
-          ...prev,
+        setPagination({
           current: res.pagination.currentPage,
-          total: res.pagination.totalItems
-        }));
+          pageSize: res.pagination.limit,
+          total: res.pagination.totalItems,
+          totalPages: res.pagination.totalPages
+        });
       }
     } catch (error) {
       console.error('Failed to load blogs', error);
@@ -54,7 +56,8 @@ export const PublicBlogs: React.FC = () => {
     setSearch(e.target.value);
   };
 
-  const handleSearchSubmit = () => {
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
     fetchBlogs(1);
   };
 
@@ -62,190 +65,203 @@ export const PublicBlogs: React.FC = () => {
     fetchBlogs(page);
   };
 
-  // Collect unique tags from current page blogs (or predefined general list)
-  const commonTags = ['Technology', 'Professional Development', 'IEEE', 'Career', 'Mentorship', 'Seminar', 'Workshop'];
+  const formatDate = (dateString: string) => {
+    try {
+      return new Date(dateString).toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric'
+      });
+    } catch (e) {
+      return dateString;
+    }
+  };
+
+  const commonTags = [
+    'Technology',
+    'Professional Development',
+    'IEEE',
+    'Career',
+    'Mentorship',
+    'Seminar',
+    'Workshop'
+  ];
 
   return (
-    <div style={{ position: 'relative', color: '#F8FAFC', paddingBottom: '80px', minHeight: '100vh' }}>
-      {/* Background glow nodes */}
-      <motion.div
-        animate={{
-          x: [0, 20, -15, 0],
-          y: [0, -30, 20, 0],
-        }}
-        transition={{
-          duration: 12,
-          repeat: Infinity,
-          ease: "easeInOut"
-        }}
-        style={{ position: 'absolute', top: '15%', left: '15%', width: 280, height: 280, background: '#00629B', opacity: 0.12, borderRadius: '50%', filter: 'blur(100px)', pointerEvents: 'none' }}
-      />
-      <motion.div
-        animate={{
-          x: [0, -30, 20, 0],
-          y: [0, 20, -20, 0],
-        }}
-        transition={{
-          duration: 14,
-          repeat: Infinity,
-          ease: "easeInOut"
-        }}
-        style={{ position: 'absolute', bottom: '15%', right: '10%', width: 300, height: 300, background: '#00B5E2', opacity: 0.1, borderRadius: '50%', filter: 'blur(110px)', pointerEvents: 'none' }}
-      />
+    <div className="relative bg-gray-50 text-gray-800 pb-20 min-h-screen">
+      {/* ────────────────────────────────────────────────────────────
+          1. HERO HEADER
+          ──────────────────────────────────────────────────────────── */}
+      <section className="relative bg-white border-b border-gray-100 overflow-hidden">
+        {/* Dot pattern */}
+        <svg
+          className="absolute inset-0 w-full h-full pointer-events-none"
+          xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true"
+        >
+          <defs>
+            <pattern id="blogs-dots" x="0" y="0" width="32" height="32" patternUnits="userSpaceOnUse">
+              <circle cx="2" cy="2" r="1" fill="#006699" fillOpacity="0.06" />
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#blogs-dots)" />
+        </svg>
 
-      {/* HEADER HERO */}
-      <section style={{ padding: '60px 24px', textAlign: 'center' }}>
-        <div style={{ maxWidth: 800, margin: '0 auto' }}>
-          <div style={{ display: 'inline-flex', alignItems: 'center', padding: '6px 14px', background: 'rgba(0, 181, 226, 0.08)', border: '1px solid rgba(0, 181, 226, 0.2)', borderRadius: '30px', color: '#00B5E2', fontSize: '11px', fontWeight: 700, letterSpacing: '1.5px', textTransform: 'uppercase', marginBottom: '20px' }}>
-            <BookOutlined style={{ marginRight: '6px' }} /> Publications
+        <div className="relative max-w-7xl mx-auto px-4 md:px-8 py-16 text-center">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-ieee-light text-ieee-blue text-xs font-bold uppercase tracking-wider mb-4">
+            <BookOpen size={12} />
+            Publications
           </div>
-          <Title level={1} style={{ color: '#F8FAFC', fontSize: '38px', fontWeight: 800, letterSpacing: '-1px', marginBottom: '16px', fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
+          <h1 className="text-4xl font-bold text-ieee-dark leading-tight tracking-tight">
             The IEEE Pune YP{' '}
-            <span style={{ background: 'linear-gradient(90deg, #00B5E2 0%, #00629B 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+            <span className="bg-gradient-to-r from-ieee-blue to-ieee-teal bg-clip-text text-transparent">
               Blog Portal
             </span>
-          </Title>
-          <Paragraph style={{ color: '#94A3B8', fontSize: '15px', lineHeight: 1.6, maxWidth: 600, margin: '0 auto' }}>
+          </h1>
+          <p className="text-gray-500 text-[15px] mt-4 max-w-2xl mx-auto leading-relaxed">
             Read high-quality articles, industry summaries, and community updates written by our leaders and section members.
-          </Paragraph>
+          </p>
         </div>
       </section>
 
-      {/* FILTERS & SEARCH ROW */}
-      <section style={{ maxWidth: 1200, margin: '0 auto 40px auto', padding: '0 24px' }}>
-        <div style={{ background: 'rgba(23, 34, 55, 0.4)', backdropFilter: 'blur(12px)', border: '1px solid rgba(255, 255, 255, 0.05)', borderRadius: '16px', padding: '20px 24px', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '16px' }}>
-          {/* Tags cloud */}
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
-            <span style={{ fontSize: '13px', color: '#64748B', fontWeight: 600, marginRight: '4px' }}>Filter Tags:</span>
-            <Tag 
-              color={selectedTag === null ? 'blue' : 'default'} 
-              style={{ cursor: 'pointer', borderRadius: '4px', border: 'none', padding: '3px 10px', fontSize: '12px', fontWeight: 600 }}
+      {/* ────────────────────────────────────────────────────────────
+          2. FILTERS & SEARCH BAR
+          ──────────────────────────────────────────────────────────── */}
+      <section className="max-w-7xl mx-auto px-4 md:px-8 py-6">
+        <div className="bg-white border border-gray-100 rounded-xl p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6">
+          {/* Tags Cloud */}
+          <div className="flex flex-wrap gap-2 items-center">
+            <span className="text-xs font-bold text-gray-400 uppercase tracking-wider mr-2">Filter Tags:</span>
+            <button
               onClick={() => setSelectedTag(null)}
+              className={`text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors duration-150 ${
+                selectedTag === null
+                  ? 'bg-ieee-blue text-white'
+                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+              }`}
             >
               All
-            </Tag>
+            </button>
             {commonTags.map(tag => (
-              <Tag 
+              <button
                 key={tag}
-                color={selectedTag === tag ? 'blue' : 'default'}
-                style={{ 
-                  cursor: 'pointer', 
-                  borderRadius: '4px', 
-                  border: 'none', 
-                  padding: '3px 10px', 
-                  fontSize: '12px', 
-                  fontWeight: 600,
-                  background: selectedTag === tag ? '#00629B' : 'rgba(255,255,255,0.03)',
-                  color: selectedTag === tag ? '#FFFFFF' : '#94A3B8'
-                }}
                 onClick={() => setSelectedTag(tag)}
+                className={`text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors duration-150 ${
+                  selectedTag === tag
+                    ? 'bg-ieee-blue text-white'
+                    : 'bg-gray-100 hover:bg-gray-200 text-gray-600'
+                }`}
               >
                 {tag}
-              </Tag>
+              </button>
             ))}
           </div>
 
           {/* Search bar */}
-          <Input
-            placeholder="Search blogs..."
-            prefix={<SearchOutlined style={{ color: '#64748B' }} />}
-            value={search}
-            onChange={handleSearchChange}
-            onPressEnter={handleSearchSubmit}
-            style={{
-              maxWidth: 300,
-              height: '40px',
-              background: 'rgba(15, 23, 42, 0.6)',
-              border: '1px solid rgba(255, 255, 255, 0.08)',
-              borderRadius: '8px',
-              color: '#F8FAFC'
-            }}
-          />
+          <form onSubmit={handleSearchSubmit} className="relative w-full md:max-w-xs shrink-0">
+            <input
+              type="text"
+              placeholder="Search blogs..."
+              value={search}
+              onChange={handleSearchChange}
+              className="w-full pl-9 pr-4 py-2 text-sm text-gray-700 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:border-ieee-blue focus:bg-white transition-all duration-150"
+            />
+            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+          </form>
         </div>
       </section>
 
-      {/* BLOG GRID */}
-      <main style={{ maxWidth: 1200, margin: '0 auto', padding: '0 24px' }}>
+      {/* ────────────────────────────────────────────────────────────
+          3. BLOG CARDS GRID
+          ──────────────────────────────────────────────────────────── */}
+      <main className="max-w-7xl mx-auto px-4 md:px-8">
         {loading ? (
-          <div style={{ textAlign: 'center', padding: '100px 0' }}>
-            <Spin size="large" />
-            <div style={{ color: '#64748B', marginTop: '16px' }}>Loading articles...</div>
+          <div className="flex justify-center items-center py-20">
+            <div className="spinner spinner-lg"></div>
           </div>
         ) : blogs.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '80px 0', border: '1px dashed rgba(255,255,255,0.08)', borderRadius: '16px' }}>
-            <Empty description={<span style={{ color: '#64748B' }}>No blog posts found matching your criteria.</span>} />
+          <div className="text-center py-16 bg-white rounded-xl border border-gray-100 shadow-sm text-gray-500">
+            <BookOpen size={40} className="mx-auto mb-3 text-gray-300" />
+            <p className="text-sm">No blog posts found matching your criteria.</p>
           </div>
         ) : (
-          <>
-            <Row gutter={[24, 24]}>
+          <div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {blogs.map((blog, idx) => (
-                <Col xs={24} md={12} lg={8} key={blog.id}>
-                  <motion.div
-                    initial={{ opacity: 0, y: 30 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
-                    whileHover={{ y: -8, transition: { duration: 0.2 } }}
-                    transition={{ duration: 0.4, delay: idx * 0.05 }}
-                  >
-                    <Card
-                      hoverable
-                      onClick={() => navigate(`/public-blogs/${blog.id}`)}
-                      style={{
-                        background: 'rgba(23, 34, 55, 0.4)',
-                        backdropFilter: 'blur(12px)',
-                        border: '1px solid rgba(255, 255, 255, 0.05)',
-                        borderRadius: '16px',
-                        overflow: 'hidden',
-                        height: '100%',
-                        boxShadow: '0 10px 25px rgba(0,0,0,0.2)'
-                      }}
-                      styles={{ body: { padding: '20px', display: 'flex', flexDirection: 'column', height: '100%' } }}
-                    >
-                      <div style={{ margin: '-20px -20px 18px -20px', height: '180px', overflow: 'hidden' }}>
-                        <img src={blog.thumbnailUrl || 'https://via.placeholder.com/600x400?text=IEEE+Blog'} alt={blog.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                      </div>
+                <motion.article
+                  key={blog.id}
+                  onClick={() => navigate(`/public-blogs/${blog.id}`)}
+                  className="bg-white rounded-xl border border-gray-100 overflow-hidden shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 group cursor-pointer flex flex-col h-full"
+                  initial={reduced ? {} : { opacity: 0, y: 30 }}
+                  whileInView={reduced ? {} : { opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.4, delay: idx * 0.05 }}
+                >
+                  {/* Thumbnail */}
+                  <div className="relative h-48 overflow-hidden shrink-0">
+                    <img
+                      src={blog.thumbnailUrl || 'https://via.placeholder.com/600x400?text=IEEE+Blog'}
+                      alt={blog.title}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      loading="lazy"
+                    />
+                  </div>
 
-                      <div style={{ display: 'flex', flexDirection: 'column', flexGrow: 1 }}>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginBottom: '8px' }}>
-                          {blog.tags && blog.tags.map((t, i) => (
-                            <Tag key={i} color="blue" style={{ fontSize: '10px', fontWeight: 600, border: 'none', borderRadius: '4px' }}>
-                              {t}
-                            </Tag>
-                          ))}
-                        </div>
+                  {/* Body */}
+                  <div className="p-5 flex flex-col flex-grow">
+                    {/* Tags */}
+                    <div className="flex flex-wrap gap-1.5 mb-3 shrink-0">
+                      {blog.tags && blog.tags.map((t, i) => (
+                        <span key={i} className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-ieee-light text-ieee-blue">
+                          {t}
+                        </span>
+                      ))}
+                    </div>
 
-                        <Title level={4} style={{ color: '#F8FAFC', margin: '0 0 10px 0', fontSize: '18px', fontWeight: 700, lineHeight: 1.35, fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
-                          {blog.title}
-                        </Title>
+                    {/* Title */}
+                    <h2 className="text-base font-bold text-ieee-dark leading-snug line-clamp-2 mb-3">
+                      {blog.title}
+                    </h2>
 
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'auto', borderTop: '1px solid rgba(255, 255, 255, 0.05)', paddingTop: '14px' }}>
-                          <span style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#64748B', fontSize: '11px', fontWeight: 500 }}>
-                            <span>By {blog.author_name || 'IEEE Author'}</span>
-                          </span>
-                          <span style={{ display: 'flex', alignItems: 'center', gap: '4px', color: '#64748B', fontSize: '11px' }}>
-                            <CalendarOutlined />
-                            <span>{dayjs(blog.createdAt).format('MMM DD, YYYY')}</span>
-                          </span>
-                        </div>
-                      </div>
-                    </Card>
-                  </motion.div>
-                </Col>
+                    {/* Meta Info */}
+                    <div className="flex items-center justify-between border-t border-gray-50 pt-4 mt-auto text-xs text-gray-400 shrink-0">
+                      <span className="flex items-center gap-1">
+                        <User size={12} />
+                        <span>By {blog.author_name || 'IEEE YP'}</span>
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <Calendar size={12} />
+                        <span>{formatDate(blog.createdAt)}</span>
+                      </span>
+                    </div>
+                  </div>
+                </motion.article>
               ))}
-            </Row>
-
-            {/* Pagination */}
-            <div style={{ marginTop: '50px', display: 'flex', justifyContent: 'center' }}>
-              <Pagination
-                current={pagination.current}
-                pageSize={pagination.pageSize}
-                total={pagination.total}
-                onChange={handlePageChange}
-                showSizeChanger={false}
-                style={{ background: 'rgba(23, 34, 55, 0.4)', padding: '12px 24px', borderRadius: '30px', border: '1px solid rgba(255, 255, 255, 0.05)' }}
-              />
             </div>
-          </>
+
+            {/* Pagination Controls */}
+            {pagination.totalPages > 1 && (
+              <div className="flex justify-center items-center gap-3 mt-12 bg-white border border-gray-100 py-3.5 px-6 rounded-full w-fit mx-auto shadow-sm">
+                <button
+                  disabled={pagination.current === 1}
+                  onClick={() => handlePageChange(pagination.current - 1)}
+                  className="px-4 py-1.5 text-xs font-semibold rounded bg-gray-50 border border-gray-200 text-gray-700 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                >
+                  Previous
+                </button>
+                <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">
+                  Page {pagination.current} of {pagination.totalPages}
+                </span>
+                <button
+                  disabled={pagination.current === pagination.totalPages}
+                  onClick={() => handlePageChange(pagination.current + 1)}
+                  className="px-4 py-1.5 text-xs font-semibold rounded bg-gray-50 border border-gray-200 text-gray-700 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                >
+                  Next
+                </button>
+              </div>
+            )}
+          </div>
         )}
       </main>
     </div>

@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { Row, Col, Card, Typography, Tag, Button, Spin, message, Image, Modal, Form, Input } from 'antd';
-import { CalendarOutlined, EnvironmentOutlined, ArrowLeftOutlined, LinkOutlined, PlayCircleOutlined, TrophyOutlined } from '@ant-design/icons';
 import { useNavigate, useParams } from 'react-router-dom';
 import { eventService, EventItem } from '../services/eventService';
 import dayjs from 'dayjs';
+import { ArrowLeft, Calendar, MapPin, Award, PlayCircle, ExternalLink, X } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 
-const { Title, Text } = Typography;
-
+const reduced =
+  typeof window !== 'undefined' &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export const PublicEventDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -15,25 +16,48 @@ export const PublicEventDetail: React.FC = () => {
   const [event, setEvent] = useState<EventItem | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [submittingReg, setSubmittingReg] = useState(false);
-  const [regForm] = Form.useForm();
+  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
 
-  const handleRegister = async (values: { name: string; email: string; contact?: string }) => {
+  const [regFormValues, setRegFormValues] = useState({
+    name: '',
+    email: '',
+    contact: ''
+  });
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const handleRegisterFormSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
     if (!event) return;
+    setSuccessMsg(null);
+    setErrorMsg(null);
+
     try {
       setSubmittingReg(true);
-      const res = await eventService.registerForEvent(event.id, values);
+      const res = await eventService.registerForEvent(event.id, regFormValues);
       if (res.success) {
-        message.success(res.message || 'Registered successfully!');
-        setIsModalOpen(false);
-        regForm.resetFields();
+        setSuccessMsg(res.message || 'Registered successfully!');
+        setRegFormValues({ name: '', email: '', contact: '' });
+        // Close modal after 2 seconds
+        setTimeout(() => {
+          setIsModalOpen(false);
+          setSuccessMsg(null);
+        }, 2000);
       }
     } catch (err: any) {
       console.error(err);
       const msg = err.response?.data?.message || 'Failed to submit registration.';
-      message.error(msg);
+      setErrorMsg(msg);
     } finally {
       setSubmittingReg(false);
     }
+  };
+
+  const handleCloseModal = () => {
+    setIsModalOpen(false);
+    setSuccessMsg(null);
+    setErrorMsg(null);
+    setRegFormValues({ name: '', email: '', contact: '' });
   };
 
   useEffect(() => {
@@ -45,13 +69,11 @@ export const PublicEventDetail: React.FC = () => {
           if (res.success && res.event) {
             setEvent(res.event);
           } else {
-            message.error('Event not found.');
-            navigate('/');
+            navigate('/activities');
           }
         } catch (err) {
           console.error(err);
-          message.error('Failed to load event details.');
-          navigate('/');
+          navigate('/activities');
         } finally {
           setLoading(false);
         }
@@ -72,9 +94,9 @@ export const PublicEventDetail: React.FC = () => {
       .replace(/>/g, '&gt;');
 
     // Headings
-    html = html.replace(/^### (.*$)/gim, '<h3>$1</h3>');
-    html = html.replace(/^## (.*$)/gim, '<h2>$1</h2>');
-    html = html.replace(/^# (.*$)/gim, '<h1>$1</h1>');
+    html = html.replace(/^### (.*$)/gim, '<h3 class="text-lg font-bold text-ieee-dark mt-4 mb-2">$1</h3>');
+    html = html.replace(/^## (.*$)/gim, '<h2 class="text-xl font-bold text-ieee-dark mt-6 mb-3">$1</h2>');
+    html = html.replace(/^# (.*$)/gim, '<h1 class="text-2xl font-bold text-ieee-dark mt-8 mb-4">$1</h1>');
     
     // Bold & Italic
     html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
@@ -84,14 +106,14 @@ export const PublicEventDetail: React.FC = () => {
     html = html.replace(/\!\[(.*?)\]\((.*?)\)/gim, "<img src='$2' alt='$1' style='max-width:100%; border-radius:10px; margin: 16px 0; display:block;' />");
     
     // Links
-    html = html.replace(/\[(.*?)\]\((.*?)\)/gim, "<a href='$2' target='_blank' style='color:#00B5E2; text-decoration:underline;'>$1</a>");
+    html = html.replace(/\[(.*?)\]\((.*?)\)/gim, "<a href='$2' target='_blank' style='color:#006699; text-decoration:underline;'>$1</a>");
     
     // Preformatted Code
-    html = html.replace(/```([\s\S]*?)```/g, '<pre style="background:#0F172A; padding:16px; border-radius:8px; font-family: monospace; overflow-x:auto; border:1px solid rgba(255,255,255,0.05);">$1</pre>');
+    html = html.replace(/```([\s\S]*?)```/g, '<pre style="background:#F3F4F6; color:#1F2937; padding:16px; border-radius:8px; font-family: monospace; overflow-x:auto; border:1px solid rgba(0,0,0,0.05);">$1</pre>');
     
     // Lists
-    html = html.replace(/^\s*-\s+(.*$)/gim, '<li style="margin-left: 20px; color:#E2E8F0; list-style-type: disc;">$1</li>');
-    html = html.replace(/^\s*\d+\.\s+(.*$)/gim, '<li style="margin-left: 20px; color:#E2E8F0; list-style-type: decimal;">$1</li>');
+    html = html.replace(/^\s*-\s+(.*$)/gim, '<li style="margin-left: 20px; color:#374151; list-style-type: disc;">$1</li>');
+    html = html.replace(/^\s*\d+\.\s+(.*$)/gim, '<li style="margin-left: 20px; color:#374151; list-style-type: decimal;">$1</li>');
 
     // Line breaks
     html = html.replace(/\n/g, '<br />');
@@ -101,9 +123,9 @@ export const PublicEventDetail: React.FC = () => {
 
   if (loading) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', minHeight: '100vh', background: '#0B1120', gap: '16px' }}>
-        <Spin size="large" />
-        <div style={{ color: '#64748B' }}>Loading event details...</div>
+      <div className="flex flex-col justify-center items-center min-h-[70vh] bg-gray-50 gap-4">
+        <div className="spinner spinner-lg"></div>
+        <div className="text-gray-500 text-sm font-semibold">Loading event details...</div>
       </div>
     );
   }
@@ -111,229 +133,165 @@ export const PublicEventDetail: React.FC = () => {
   if (!event) return null;
 
   return (
-    <div
-      style={{
-        minHeight: '100vh',
-        background: '#0B1120',
-        color: '#F8FAFC',
-        fontFamily: "'Plus Jakarta Sans', sans-serif",
-        paddingBottom: '80px'
-      }}
-    >
-      {/* Dynamic Background glows */}
-      <div style={{ position: 'absolute', top: '15%', left: '5%', width: 300, height: 300, background: '#00629B', opacity: 0.1, borderRadius: '50%', filter: 'blur(100px)', pointerEvents: 'none' }} />
-      <div style={{ position: 'absolute', bottom: '15%', right: '5%', width: 320, height: 320, background: '#00B5E2', opacity: 0.08, borderRadius: '50%', filter: 'blur(120px)', pointerEvents: 'none' }} />
-
-      {/* Navigation Toolbar */}
-      <div style={{ maxWidth: 1100, margin: '24px auto 0 auto', padding: '0 20px' }}>
-        <Button
-          type="text"
-          icon={<ArrowLeftOutlined style={{ color: '#00B5E2' }} />}
-          onClick={() => navigate('/public-events')}
-          style={{
-            color: '#F8FAFC',
-            fontWeight: 600,
-            display: 'inline-flex',
-            alignItems: 'center',
-            background: 'rgba(255, 255, 255, 0.03)',
-            border: '1px solid rgba(255, 255, 255, 0.08)',
-            borderRadius: '8px',
-            padding: '6px 14px'
-          }}
+    <div className="relative bg-gray-50 text-gray-800 pb-20 min-h-screen">
+      {/* ────────────────────────────────────────────────────────────
+          1. BREADCRUMBS
+          ──────────────────────────────────────────────────────────── */}
+      <div className="max-w-7xl mx-auto px-4 md:px-8 pt-6">
+        <button
+          onClick={() => navigate('/activities')}
+          className="inline-flex items-center gap-2 text-sm font-semibold text-ieee-blue hover:text-ieee-dark transition-colors bg-white border border-gray-200 px-4 py-2 rounded-lg shadow-sm cursor-pointer"
         >
+          <ArrowLeft size={16} />
           Back to Events
-        </Button>
+        </button>
       </div>
 
-      {/* EVENT BANNER HERO */}
-      <div style={{ maxWidth: 1100, margin: '32px auto 0 auto', padding: '0 20px' }}>
-        <div
-          style={{
-            height: '340px',
-            position: 'relative',
-            borderRadius: '20px',
-            overflow: 'hidden',
-            boxShadow: '0 20px 45px rgba(0,0,0,0.4)',
-            border: '1px solid rgba(255, 255, 255, 0.08)'
-          }}
-        >
+      {/* ────────────────────────────────────────────────────────────
+          2. EVENT BANNER HERO
+          ──────────────────────────────────────────────────────────── */}
+      <div className="max-w-7xl mx-auto px-4 md:px-8 mt-6">
+        <div className="h-80 md:h-[400px] relative rounded-2xl overflow-hidden shadow-sm border border-gray-150 bg-gray-100">
           <img
             src={event.bannerUrl || 'https://via.placeholder.com/1200x600?text=IEEE+Event+Banner'}
             alt={event.title}
-            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+            className="w-full h-full object-cover"
           />
           {/* Overlay mask */}
-          <div
-            style={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              width: '100%',
-              height: '100%',
-              background: 'linear-gradient(to top, rgba(11, 17, 32, 0.95) 0%, rgba(11, 17, 32, 0.4) 60%, rgba(0,0,0,0) 100%)'
-            }}
-          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent" />
           
           {/* Overlay details */}
-          <div style={{ position: 'absolute', bottom: '28px', left: '28px', right: '28px' }}>
-            <div style={{ display: 'flex', gap: '8px', marginBottom: '12px' }}>
-              <Tag color="cyan" style={{ border: 'none', borderRadius: '4px', fontWeight: 700, textTransform: 'uppercase', padding: '2px 8px' }}>{event.status}</Tag>
-              <Tag color="blue" style={{ border: 'none', borderRadius: '4px', fontWeight: 700, padding: '2px 8px' }}>{event.category}</Tag>
+          <div className="absolute bottom-6 left-6 right-6 md:bottom-8 md:left-8 md:right-8">
+            <div className="flex gap-2 mb-3">
+              <span className={`text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md text-white ${
+                event.status === 'Upcoming' ? 'bg-green-600' :
+                event.status === 'Ongoing' ? 'bg-amber-500' : 'bg-gray-500'
+              }`}>
+                {event.status}
+              </span>
+              <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-ieee-blue text-white">
+                {event.category}
+              </span>
             </div>
             
-            <Title level={1} style={{ color: '#F8FAFC', fontSize: '32px', fontWeight: 800, margin: 0, letterSpacing: '-1px', textShadow: '0 2px 10px rgba(0,0,0,0.4)', fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
+            <h1 className="text-2xl md:text-4xl font-extrabold text-white leading-tight tracking-tight drop-shadow-md">
               {event.title}
-            </Title>
+            </h1>
           </div>
         </div>
       </div>
 
-      {/* CORE INFO LAYOUT (SPLIT COLUMNS) */}
-      <main style={{ maxWidth: 1100, margin: '40px auto 0 auto', padding: '0 20px' }}>
-        <Row gutter={[32, 32]}>
-          {/* Main Content Area */}
-          <Col xs={24} lg={16}>
-            {/* Description */}
-            <Card
-              bordered={false}
-              style={{
-                background: 'rgba(23, 34, 55, 0.35)',
-                backdropFilter: 'blur(12px)',
-                border: '1px solid rgba(255, 255, 255, 0.04)',
-                borderRadius: '16px',
-                marginBottom: '32px',
-                boxShadow: '0 10px 30px rgba(0,0,0,0.1)'
-              }}
-              styles={{ body: { padding: '32px' } }}
+      {/* ────────────────────────────────────────────────────────────
+          3. CORE INFO LAYOUT (SPLIT COLUMNS)
+          ──────────────────────────────────────────────────────────── */}
+      <main className="max-w-7xl mx-auto px-4 md:px-8 py-10">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {/* Main Content Area (col-span-2) */}
+          <div className="lg:col-span-2 space-y-8">
+            {/* Description Card */}
+            <motion.div
+              initial={reduced ? {} : { opacity: 0, y: 15 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4 }}
+              className="bg-white border border-gray-100 rounded-2xl p-6 md:p-8 shadow-sm"
             >
-              <Title level={3} style={{ color: '#F8FAFC', fontSize: '20px', fontWeight: 700, marginBottom: '20px', fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
+              <h2 className="text-xl font-bold text-ieee-dark mb-4 pb-2 border-b border-gray-100">
                 Event Description
-              </Title>
-              
+              </h2>
               {/* Rich text container */}
               <div
-                style={{
-                  fontSize: '15px',
-                  lineHeight: '1.7',
-                  color: '#CBD5E1'
-                }}
+                className="text-[15px] leading-relaxed text-gray-600 space-y-4"
                 dangerouslySetInnerHTML={{ __html: parseMarkdown(event.fullDescription) }}
               />
-            </Card>
+            </motion.div>
 
             {/* Gallery Section */}
             {event.galleryUrls && event.galleryUrls.length > 0 && (
-              <Card
-                bordered={false}
-                style={{
-                  background: 'rgba(23, 34, 55, 0.35)',
-                  backdropFilter: 'blur(12px)',
-                  border: '1px solid rgba(255, 255, 255, 0.04)',
-                  borderRadius: '16px',
-                  marginBottom: '32px',
-                  boxShadow: '0 10px 30px rgba(0,0,0,0.1)'
-                }}
-                styles={{ body: { padding: '32px' } }}
+              <motion.div
+                initial={reduced ? {} : { opacity: 0, y: 15 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, delay: 0.1 }}
+                className="bg-white border border-gray-100 rounded-2xl p-6 md:p-8 shadow-sm"
               >
-                <Title level={3} style={{ color: '#F8FAFC', fontSize: '20px', fontWeight: 700, marginBottom: '20px', fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
+                <h2 className="text-xl font-bold text-ieee-dark mb-4 pb-2 border-b border-gray-100">
                   Event Gallery
-                </Title>
-                
-                <Image.PreviewGroup>
-                  <Row gutter={[12, 12]}>
-                    {event.galleryUrls.map((url, index) => (
-                      <Col xs={12} sm={8} md={6} key={index}>
-                        <div
-                          style={{
-                            borderRadius: '8px',
-                            overflow: 'hidden',
-                            border: '1px solid rgba(255, 255, 255, 0.05)',
-                            height: '110px',
-                            cursor: 'zoom-in'
-                          }}
-                        >
-                          <Image
-                            src={url}
-                            alt={`Gallery image ${index + 1}`}
-                            style={{ width: '100%', height: '100px', objectFit: 'cover' }}
-                            wrapperStyle={{ width: '100%', height: '100%' }}
-                          />
-                        </div>
-                      </Col>
-                    ))}
-                  </Row>
-                </Image.PreviewGroup>
-              </Card>
+                </h2>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                  {event.galleryUrls.map((url, index) => (
+                    <div
+                      key={index}
+                      onClick={() => setLightboxUrl(url)}
+                      className="aspect-square rounded-xl overflow-hidden border border-gray-100 cursor-zoom-in group shadow-sm bg-gray-50"
+                    >
+                      <img
+                        src={url}
+                        alt={`Gallery image ${index + 1}`}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        loading="lazy"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </motion.div>
             )}
 
             {/* Embedded Video Highlights */}
             {event.videoUrl && (
-              <Card
-                bordered={false}
-                style={{
-                  background: 'rgba(23, 34, 55, 0.35)',
-                  backdropFilter: 'blur(12px)',
-                  border: '1px solid rgba(255, 255, 255, 0.04)',
-                  borderRadius: '16px',
-                  boxShadow: '0 10px 30px rgba(0,0,0,0.1)'
-                }}
-                styles={{ body: { padding: '32px' } }}
+              <motion.div
+                initial={reduced ? {} : { opacity: 0, y: 15 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, delay: 0.2 }}
+                className="bg-white border border-gray-100 rounded-2xl p-6 md:p-8 shadow-sm"
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '20px' }}>
-                  <PlayCircleOutlined style={{ color: '#00B5E2', fontSize: '20px' }} />
-                  <Title level={3} style={{ color: '#F8FAFC', fontSize: '20px', fontWeight: 700, margin: 0, fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
+                <div className="flex items-center gap-2 mb-4 pb-2 border-b border-gray-100">
+                  <PlayCircle className="text-ieee-blue" size={22} />
+                  <h2 className="text-xl font-bold text-ieee-dark">
                     Video Highlights
-                  </Title>
+                  </h2>
                 </div>
-                
-                <div
-                  style={{
-                    borderRadius: '12px',
-                    overflow: 'hidden',
-                    border: '1px solid rgba(255, 255, 255, 0.08)',
-                    boxShadow: '0 8px 25px rgba(0,0,0,0.3)'
-                  }}
-                >
+                <div className="rounded-xl overflow-hidden border border-gray-200 bg-black aspect-video">
                   <video
                     src={event.videoUrl}
                     controls
-                    style={{ width: '100%', display: 'block', maxHeight: '420px', background: '#000000' }}
+                    className="w-full h-full object-contain"
                   />
                 </div>
-              </Card>
+              </motion.div>
             )}
-          </Col>
+          </div>
 
-          {/* Sidebar Area */}
-          <Col xs={24} lg={8}>
+          {/* Sidebar Area (col-span-1) */}
+          <div className="space-y-6">
             {/* Logistics & Registration */}
-            <Card
-              bordered={false}
-              style={{
-                background: 'rgba(23, 34, 55, 0.35)',
-                backdropFilter: 'blur(12px)',
-                border: '1px solid rgba(255, 255, 255, 0.04)',
-                borderRadius: '16px',
-                marginBottom: '24px',
-                boxShadow: '0 10px 30px rgba(0,0,0,0.1)'
-              }}
-              styles={{ body: { padding: '24px' } }}
+            <motion.div
+              initial={reduced ? {} : { opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.4 }}
+              className="bg-white border border-gray-100 rounded-2xl p-6 shadow-sm"
             >
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '18px', marginBottom: '24px' }}>
+              <div className="space-y-6 mb-6">
                 {/* Date */}
-                <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
-                  <CalendarOutlined style={{ color: '#00B5E2', fontSize: '18px', marginTop: '2px' }} />
+                <div className="flex gap-4 items-start">
+                  <div className="w-10 h-10 rounded-lg bg-ieee-light flex items-center justify-center text-ieee-blue shrink-0">
+                    <Calendar size={18} />
+                  </div>
                   <div>
-                    <Text style={{ color: '#64748B', display: 'block', fontSize: '11px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px' }}>Date & Time</Text>
-                    <Text style={{ color: '#F8FAFC', fontSize: '14px', fontWeight: 600 }}>{dayjs(event.eventDate).format('MMMM DD, YYYY h:mm A')}</Text>
+                    <span className="block text-xs font-bold text-gray-400 uppercase tracking-wider">Date &amp; Time</span>
+                    <span className="text-gray-800 font-semibold text-[14px]">
+                      {dayjs(event.eventDate).format('MMMM DD, YYYY h:mm A')}
+                    </span>
                   </div>
                 </div>
                 {/* Venue */}
-                <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
-                  <EnvironmentOutlined style={{ color: '#00B5E2', fontSize: '18px', marginTop: '2px' }} />
+                <div className="flex gap-4 items-start">
+                  <div className="w-10 h-10 rounded-lg bg-ieee-light flex items-center justify-center text-ieee-blue shrink-0">
+                    <MapPin size={18} />
+                  </div>
                   <div>
-                    <Text style={{ color: '#64748B', display: 'block', fontSize: '11px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px' }}>Venue Location</Text>
-                    <Text style={{ color: '#F8FAFC', fontSize: '14px', fontWeight: 600 }}>{event.venue}</Text>
+                    <span className="block text-xs font-bold text-gray-400 uppercase tracking-wider">Venue Location</span>
+                    <span className="text-gray-800 font-semibold text-[14px]">
+                      {event.venue}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -341,159 +299,197 @@ export const PublicEventDetail: React.FC = () => {
               {/* Action Registration Button */}
               {event.status === 'Upcoming' ? (
                 event.registrationLink ? (
-                  <Button
-                    type="primary"
-                    block
-                    icon={<LinkOutlined />}
+                  <button
                     onClick={() => window.open(event.registrationLink, '_blank')}
-                    style={{
-                      height: '46px',
-                      background: 'linear-gradient(90deg, #00629B 0%, #00B5E2 100%)',
-                      border: 'none',
-                      fontWeight: 700,
-                      fontSize: '14px',
-                      borderRadius: '10px',
-                      boxShadow: '0 4px 15px rgba(0, 181, 226, 0.2)'
-                    }}
+                    className="w-full py-3 bg-gradient-to-r from-ieee-blue to-ieee-teal hover:from-ieee-dark hover:to-ieee-blue text-white font-bold rounded-xl shadow-md transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer text-sm"
                   >
+                    <ExternalLink size={16} />
                     Register For Event
-                  </Button>
+                  </button>
                 ) : (
-                  <Button
-                    type="primary"
-                    block
-                    icon={<LinkOutlined />}
+                  <button
                     onClick={() => setIsModalOpen(true)}
-                    style={{
-                      height: '46px',
-                      background: 'linear-gradient(90deg, #00629B 0%, #00B5E2 100%)',
-                      border: 'none',
-                      fontWeight: 700,
-                      fontSize: '14px',
-                      borderRadius: '10px',
-                      boxShadow: '0 4px 15px rgba(0, 181, 226, 0.2)'
-                    }}
+                    className="w-full py-3 bg-gradient-to-r from-ieee-blue to-ieee-teal hover:from-ieee-dark hover:to-ieee-blue text-white font-bold rounded-xl shadow-md transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer text-sm"
                   >
                     Register For Event
-                  </Button>
+                  </button>
                 )
               ) : (
-                <Button
-                  block
+                <button
                   disabled
-                  style={{
-                    height: '46px',
-                    background: 'rgba(255,255,255,0.03)',
-                    color: '#64748B',
-                    border: '1px solid rgba(255,255,255,0.05)',
-                    fontWeight: 600,
-                    borderRadius: '10px'
-                  }}
+                  className="w-full py-3 bg-gray-100 text-gray-400 font-semibold rounded-xl border border-gray-200 cursor-not-allowed text-sm"
                 >
                   Registration Closed
-                </Button>
+                </button>
               )}
-            </Card>
+            </motion.div>
 
             {/* SDG Alignment */}
             {event.sdgAlignment && event.sdgAlignment.length > 0 && (
-              <Card
-                bordered={false}
-                title={
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#F8FAFC' }}>
-                    <TrophyOutlined style={{ color: '#00B5E2' }} />
-                    <span style={{ fontSize: '15px', fontWeight: 700, fontFamily: "'Plus Jakarta Sans', sans-serif" }}>SDG Alignments</span>
-                  </div>
-                }
-                style={{
-                  background: 'rgba(23, 34, 55, 0.35)',
-                  backdropFilter: 'blur(12px)',
-                  border: '1px solid rgba(255, 255, 255, 0.04)',
-                  borderRadius: '16px',
-                  boxShadow: '0 10px 30px rgba(0,0,0,0.1)'
-                }}
-                styles={{ header: { borderBottom: '1px solid rgba(255,255,255,0.05)', padding: '16px 20px' }, body: { padding: '20px' } }}
+              <motion.div
+                initial={reduced ? {} : { opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.4, delay: 0.1 }}
+                className="bg-white border border-gray-100 rounded-2xl p-6 shadow-sm"
               >
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <div className="flex items-center gap-2 mb-4 pb-2 border-b border-gray-100">
+                  <Award className="text-ieee-blue" size={20} />
+                  <h3 className="text-base font-bold text-ieee-dark">SDG Alignments</h3>
+                </div>
+                <div className="flex flex-wrap gap-2">
                   {event.sdgAlignment.map((sdg, idx) => (
-                    <Tag
+                    <span
                       key={idx}
-                      color="blue"
-                      style={{
-                        margin: 0,
-                        padding: '6px 12px',
-                        borderRadius: '6px',
-                        border: '1px solid rgba(0, 181, 226, 0.15)',
-                        background: 'rgba(0, 181, 226, 0.05)',
-                        color: '#00B5E2',
-                        fontWeight: 600,
-                        fontSize: '12px',
-                        whiteSpace: 'normal',
-                        height: 'auto',
-                        lineHeight: 1.4
-                      }}
+                      className="px-3 py-1.5 rounded-lg border border-ieee-light bg-ieee-light/35 text-ieee-blue font-semibold text-xs leading-tight"
                     >
                       {sdg}
-                    </Tag>
+                    </span>
                   ))}
                 </div>
-              </Card>
+              </motion.div>
             )}
-          </Col>
-        </Row>
+          </div>
+        </div>
       </main>
 
-      {/* Registration Modal */}
-      <Modal
-        title={<span style={{ color: '#F8FAFC', fontWeight: 800 }}>Register for Event: {event.title}</span>}
-        open={isModalOpen}
-        onCancel={() => setIsModalOpen(false)}
-        footer={null}
-        styles={{ content: { background: '#0F172A', border: '1px solid rgba(255, 255, 255, 0.08)' } }}
-      >
-        <Form
-          form={regForm}
-          layout="vertical"
-          onFinish={handleRegister}
-          size="large"
-          style={{ marginTop: '20px' }}
-        >
-          <Form.Item
-            name="name"
-            label={<span style={{ color: '#94A3B8', fontWeight: 600 }}>Your Name</span>}
-            rules={[{ required: true, message: 'Please enter your name!' }]}
-          >
-            <Input placeholder="Enter your full name" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', color: '#F8FAFC' }} />
-          </Form.Item>
+      {/* ────────────────────────────────────────────────────────────
+          4. REGISTRATION MODAL
+          ──────────────────────────────────────────────────────────── */}
+      <AnimatePresence>
+        {isModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="w-full max-w-md bg-white border border-gray-100 rounded-2xl p-6 shadow-xl relative"
+            >
+              {/* Close Button */}
+              <button
+                onClick={handleCloseModal}
+                className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 transition-colors p-1 rounded-full hover:bg-gray-100 cursor-pointer"
+              >
+                <X size={20} />
+              </button>
 
-          <Form.Item
-            name="email"
-            label={<span style={{ color: '#94A3B8', fontWeight: 600 }}>Email Address</span>}
-            rules={[
-              { required: true, message: 'Please enter your email!' },
-              { type: 'email', message: 'Please enter a valid email address!' }
-            ]}
-          >
-            <Input placeholder="Enter your email" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', color: '#F8FAFC' }} />
-          </Form.Item>
+              {/* Modal Header */}
+              <h2 className="text-xl font-bold text-ieee-dark pr-8">
+                Register for Event
+              </h2>
+              <p className="text-xs text-gray-500 mt-1 font-medium truncate" title={event.title}>
+                Event: {event.title}
+              </p>
 
-          <Form.Item
-            name="contact"
-            label={<span style={{ color: '#94A3B8', fontWeight: 600 }}>Contact Number (Optional)</span>}
-          >
-            <Input placeholder="Enter your mobile/phone number" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', color: '#F8FAFC' }} />
-          </Form.Item>
+              {/* Alert Messages */}
+              {successMsg && (
+                <div className="mt-4 p-3 rounded-lg bg-green-50 border border-green-200 text-green-700 text-xs font-semibold">
+                  {successMsg}
+                </div>
+              )}
+              {errorMsg && (
+                <div className="mt-4 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs font-semibold">
+                  {errorMsg}
+                </div>
+              )}
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '24px' }}>
-            <Button onClick={() => setIsModalOpen(false)} style={{ background: 'transparent', color: '#94A3B8', border: '1px solid rgba(255,255,255,0.08)' }}>
-              Cancel
-            </Button>
-            <Button type="primary" htmlType="submit" loading={submittingReg} style={{ background: '#00629B', border: 'none', fontWeight: 600 }}>
-              Submit Registration
-            </Button>
+              {/* Form */}
+              <form onSubmit={handleRegisterFormSubmit} className="mt-6 space-y-4">
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="reg-name" className="text-sm font-semibold text-gray-700">
+                    Your Name <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    id="reg-name"
+                    required
+                    placeholder="E.g. Ramesh Kumar"
+                    value={regFormValues.name}
+                    onChange={(e) => setRegFormValues(prev => ({ ...prev, name: e.target.value }))}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-ieee-blue bg-white"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="reg-email" className="text-sm font-semibold text-gray-700">
+                    Email Address <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="email"
+                    id="reg-email"
+                    required
+                    placeholder="E.g. ramesh@example.com"
+                    value={regFormValues.email}
+                    onChange={(e) => setRegFormValues(prev => ({ ...prev, email: e.target.value }))}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-ieee-blue bg-white"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="reg-contact" className="text-sm font-semibold text-gray-700">
+                    Contact Number (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    id="reg-contact"
+                    placeholder="E.g. +91 9876543210"
+                    value={regFormValues.contact}
+                    onChange={(e) => setRegFormValues(prev => ({ ...prev, contact: e.target.value }))}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-ieee-blue bg-white"
+                  />
+                </div>
+
+                {/* Action buttons */}
+                <div className="flex justify-end gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={handleCloseModal}
+                    className="px-4 py-2 text-sm font-semibold text-gray-500 hover:text-gray-700 border border-gray-250 rounded-lg transition-colors cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={submittingReg}
+                    className="px-4 py-2 text-sm font-bold text-white bg-ieee-blue hover:bg-ieee-dark rounded-lg transition-colors disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
+                  >
+                    {submittingReg ? 'Registering...' : 'Submit Registration'}
+                  </button>
+                </div>
+              </form>
+            </motion.div>
           </div>
-        </Form>
-      </Modal>
+        )}
+      </AnimatePresence>
+
+      {/* ────────────────────────────────────────────────────────────
+          5. LIGHTBOX MODAL OVERLAY (FOR GALLERY)
+          ──────────────────────────────────────────────────────────── */}
+      <AnimatePresence>
+        {lightboxUrl && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setLightboxUrl(null)}
+            className="fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-4 cursor-zoom-out"
+          >
+            <button
+              onClick={() => setLightboxUrl(null)}
+              className="absolute top-4 right-4 text-white hover:text-gray-300 p-2 bg-white/10 rounded-full transition-colors cursor-pointer"
+            >
+              <X size={24} />
+            </button>
+            <motion.img
+              initial={{ scale: 0.9 }}
+              animate={{ scale: 1 }}
+              exit={{ scale: 0.9 }}
+              src={lightboxUrl}
+              alt="Enlarged gallery view"
+              className="max-w-full max-h-[90vh] rounded-lg shadow-2xl object-contain pointer-events-auto"
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };
